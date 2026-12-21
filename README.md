@@ -16,7 +16,7 @@ Il progetto contiene dati sintetici e non è un gestionale certificato. Non inse
 - `docs/QA-v0.6.md`: rapporto QA del prototipo precedente
 - `docs/ROADMAP.md`: prossimi traguardi
 
-Progetto indipendente da [Risto-Lab](https://github.com/manzo8b/risto-lab). Nessuna integrazione attiva. Le decisioni rimangono umane.
+Progetto indipendente da [Risto-Lab](https://github.com/marcelojfc/risto-lab). Nessuna integrazione attiva. Le decisioni rimangono umane.
 
 - `assets/js/finance.js`: modello economico e interfaccia del laboratorio mensile.
 - `note-legali.html`: avvertenze di utilizzo e descrizione privacy.
