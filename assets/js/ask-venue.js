@@ -8,7 +8,9 @@
   'use strict';
   const norm = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ').replace(/[^a-z0-9%.,\s-]/g, ' ').replace(/\s+/g, ' ').trim();
   const has = (q, re) => re.test(q);
-  const euro = n => Number(n).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const euro = n => Number(n).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always' });
+  const points = n => { const v = Math.abs(n).toLocaleString('it-IT'); return v + (Math.abs(n) === 1 ? ' punto' : ' punti'); };
+  const lower = t => t ? t[0].toLowerCase() + t.slice(1) : t;
   const pctOf = (v, g) => Math.round(v / g * 100) + '%';
   const NO_CERT = 'Questa risposta non attesta conformità né autorizza la ripresa: la verifica e la decisione restano del responsabile, con le evidenze documentate.';
 
@@ -38,7 +40,7 @@
     const tool = (dest, label) => ({ label: label || 'Apri lo strumento gestionale', run: () => { location.href = './workspace.html?area=' + dest; } });
     const m = id => metrics().find(x => x.id === id), area = id => getAreas().find(a => a.id === id);
     const open = () => actionDefs.filter(a => !store.done[a.id]).sort((a, b) => sev[b.state] - sev[a.state] || a.time.localeCompare(b.time));
-    const deadlines = () => [...document.querySelectorAll('.deadline-list li')].map(li => li.textContent.replace(/\s+/g, ' ').trim());
+    const deadlines = () => [...document.querySelectorAll('.deadline-list li')].map(li => [...li.children].map(c => c.textContent.trim()).join(' · '));
     return {
       name: 'cockpit',
       examples: ['Cosa devo fare adesso?', 'Perché è STOP?', 'Come sta andando oggi?', 'Chi manca in sala?', 'Come va il food cost?', 'Quali scadenze ho?'],
@@ -69,7 +71,7 @@
         const f = m('food');
         if (!Number.isFinite(f.value)) return { title: 'Food cost', text: ['Il food cost non è inserito.'], actions: [{ label: 'Inserisci il dato di esempio', run: () => { close(); openData(); } }] };
         const gap = f.value - 30;
-        return { title: 'Food cost', text: [`Food cost ${f.display}, massimo 30%: ${lab[f.state]}.`, gap > 0 ? `Sei ${gap.toLocaleString('it-IT')} punti sopra il limite.` : `Margine di ${(-gap).toLocaleString('it-IT')} punti sotto il limite.`], why: 'In regola fino al 30%, attenzione fino al 35%, urgente oltre.', actions: [{ label: 'Modifica il dato di esempio', run: () => { close(); openData(); } }] };
+        return { title: 'Food cost', text: [`Food cost ${f.display}, massimo 30%: ${lab[f.state]}.`, gap > 0 ? `Sei ${points(gap)} sopra il limite.` : gap === 0 ? 'Sei esattamente al limite.' : `Sei ${points(gap)} sotto il limite.`], why: 'In regola fino al 30%, attenzione fino al 35%, urgente oltre.', actions: [{ label: 'Modifica il dato di esempio', run: () => { close(); openData(); } }] };
       },
       revenue() { const r = m('revenue'); return { title: 'Incasso', text: [`Incasso ${r.display} su ${euro(r.goal)} (${pctOf(r.value, r.goal)} dell’obiettivo): ${lab[r.state]}.`, `Mancano ${euro(r.goal - r.value)} all’obiettivo.`], why: 'In regola dal 90% dell’obiettivo, attenzione dal 60%.', actions: [openAr(area('cassa'))] }; },
       covers() { const c = m('covers'); return { title: 'Coperti', text: [`${c.display} coperti (${pctOf(c.value, c.goal)} dell’obiettivo): ${lab[c.state]}.`, 'Riesamina la capacità della sala con l’azione 2.'], actions: [openAr(area('sala'))] }; },
@@ -92,11 +94,11 @@
       const { b, r, crew, fac, fs } = c, out = [];
       if (!b.started) out.push(['La giornata simulata non è avviata.', 'ba-start-panel', 'Avvia la giornata']);
       if (r.clockBlock) out.push(['Manca l’ora operativa: senza, non si distinguono attività dovute e future.', 'ba-clock-panel', 'Imposta l’ora']);
-      if (!fac.opening) out.push(['Apertura non documentata: ' + (fac.suggestion || 'responsabile, mandato e chiavi') + '.', 'fac-opening', 'Apri Apertura']);
+      if (!fac.opening) out.push(['Apertura non documentata: ' + lower(fac.suggestion || 'responsabile, mandato e chiavi') + '.', 'fac-opening', 'Apri Apertura']);
       if (fac.critical || fac.anomalies) out.push([`Attività con anomalie o critiche: ${fac.critical} critiche, ${fac.anomalies} anomalie.`, 'fac-panel', 'Apri Agenda']);
-      if (r.crewBlock) out.push(['Squadra non confermata: ' + (crew.issues.join('; ') || 'presenze da verificare') + '.', 'io-crew-panel', 'Apri Squadra']);
+      if (r.crewBlock) out.push(['Squadra non confermata: ' + lower(crew.issues.join('; ') || 'presenze da verificare') + '.', 'io-crew-panel', 'Apri Squadra']);
       if (r.foodBlock) out.push([`${fs.open} non conformità di sicurezza alimentare aperte.`, 'fs-panel', 'Apri Sicurezza alimentare']);
-      b.events.slice(0, 2).forEach((e, i) => { if (e.status !== STAT[2] || !baEvidence(e, i)) out.push([`Evento critico “${EV[i].title}”: ${e.status === STAT[2] ? 'evidenze incomplete' : 'stato ' + e.status.toLowerCase()}.`, 'ba-event-' + i, 'Apri evento']); });
+      b.events.slice(0, 2).forEach((e, i) => { if (e.status !== STAT[2] || !baEvidence(e, i)) out.push([`Evento critico “${EV[i].title}”: ${e.status === STAT[2] ? 'evidenze incomplete' : e.status === STAT[0] ? 'ancora aperto' : 'contenuto, da riesaminare'}.`, 'ba-event-' + i, 'Apri evento']); });
       return out;
     }
     return {
