@@ -53,4 +53,4 @@ function openKpi(m){const d=drawer(m.name,m.state);d.append(el('p','',m.display+
 function openData(){$('food-value').value=store.food??'';$('data-error').textContent='';$('data-dialog').showModal()}
 $('data-remove').onclick=()=>{store.food=null;store.foodMissing=true;save();$('data-dialog').close();renderKpis();renderAreas();$('data-open').focus()};$('data-open').onclick=openData;$('data-cancel').onclick=()=>$('data-dialog').close();$('data-form').onsubmit=e=>{e.preventDefault();const n=$('food-value').valueAsNumber;if(!Number.isFinite(n)||n<0||n>100){$('data-error').textContent='Inserisci un valore compreso tra 0 e 100.';return}store.food=n;store.foodMissing=false;save();$('data-dialog').close();renderKpis();renderAreas();$('kpis').querySelectorAll('button')[2]?.focus()};
 function draw(){renderActions();renderKpis();renderAreas();renderClosing()}draw();
-</script></body></html>
+</script><script src="./assets/js/ask-venue.js?v=0.36"></script></body></html>
